@@ -63,6 +63,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             menu.addItem(.separator())
         }
 
+        let learned = Settings.shared.learnedActions
+        let forget = NSMenuItem(title: "Forget Remembered Sizes", action: nil, keyEquivalent: "")
+        if learned.isEmpty {
+            forget.isEnabled = false
+        } else {
+            let sub = NSMenu()
+            for a in learned {
+                let i = NSMenuItem(title: a.title, action: #selector(forgetOne(_:)), keyEquivalent: "")
+                i.target = self
+                i.tag = a.rawValue
+                sub.addItem(i)
+            }
+            sub.addItem(.separator())
+            let all = NSMenuItem(title: "Forget All", action: #selector(forgetAll), keyEquivalent: "")
+            all.target = self
+            sub.addItem(all)
+            forget.submenu = sub
+        }
+        menu.addItem(forget)
+        menu.addItem(.separator())
+
         for group in WindowAction.menuGroups {
             for action in group {
                 let item = NSMenuItem(title: action.title, action: #selector(runAction(_:)), keyEquivalent: "")
@@ -91,26 +112,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(toggle("Haptic Feedback", s.haptics, #selector(toggleHaptics)))
         menu.addItem(toggle("Launch at Login", SMAppService.mainApp.status == .enabled, #selector(toggleLogin)))
 
-        menu.addItem(.separator())
-        let learned = s.learnedActions
-        let forget = NSMenuItem(title: "Forget Remembered Sizes", action: nil, keyEquivalent: "")
-        if learned.isEmpty {
-            forget.isEnabled = false
-        } else {
-            let sub = NSMenu()
-            for a in learned {
-                let i = NSMenuItem(title: a.title, action: #selector(forgetOne(_:)), keyEquivalent: "")
-                i.target = self
-                i.tag = a.rawValue
-                sub.addItem(i)
-            }
-            sub.addItem(.separator())
-            let all = NSMenuItem(title: "Forget All", action: #selector(forgetAll), keyEquivalent: "")
-            all.target = self
-            sub.addItem(all)
-            forget.submenu = sub
-        }
-        menu.addItem(forget)
 
         if !HotKeys.shared.failed.isEmpty {
             let i = NSMenuItem(title: "Some shortcuts are taken by another app", action: nil, keyEquivalent: "")

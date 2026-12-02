@@ -52,11 +52,13 @@ enum WindowAction: Int, CaseIterable {
     /// Rectangle's "recommended" default shortcuts (the ones you were using).
     var defaultShortcut: Shortcut? {
         let ca = UInt32(controlKey | optionKey)
+        let rightOpt = UInt32(optionKey)
         switch self {
-        case .leftHalf: return Shortcut(kVK_LeftArrow, ca)
-        case .rightHalf: return Shortcut(kVK_RightArrow, ca)
-        case .bottomHalf: return Shortcut(kVK_DownArrow, ca)
-        case .topHalf: return Shortcut(kVK_UpArrow, ca)
+        // Halves: RIGHT Option + arrow (left Option + arrow keeps moving by word in text).
+        case .leftHalf: return Shortcut(kVK_LeftArrow, rightOpt, rightOptionOnly: true)
+        case .rightHalf: return Shortcut(kVK_RightArrow, rightOpt, rightOptionOnly: true)
+        case .bottomHalf: return Shortcut(kVK_DownArrow, rightOpt, rightOptionOnly: true)
+        case .topHalf: return Shortcut(kVK_UpArrow, rightOpt, rightOptionOnly: true)
         case .bottomLeft: return Shortcut(kVK_ANSI_J, ca)
         case .bottomRight: return Shortcut(kVK_ANSI_K, ca)
         case .topLeft: return Shortcut(kVK_ANSI_U, ca)
@@ -133,10 +135,13 @@ enum WindowAction: Int, CaseIterable {
 struct Shortcut {
     let keyCode: UInt32
     let modifiers: UInt32  // Carbon modifier mask
+    /// Handled by RightOptionKeys (Carbon hotkeys can't tell left and right Option apart).
+    let rightOptionOnly: Bool
 
-    init(_ keyCode: Int, _ modifiers: UInt32) {
+    init(_ keyCode: Int, _ modifiers: UInt32, rightOptionOnly: Bool = false) {
         self.keyCode = UInt32(keyCode)
         self.modifiers = modifiers
+        self.rightOptionOnly = rightOptionOnly
     }
 
     /// For displaying in the menu.

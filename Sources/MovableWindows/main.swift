@@ -49,6 +49,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         started = true
         DragSnapper.shared.start()
         ModifierDrag.shared.start()
+        RightOptionKeys.shared.start()
     }
 
     // MARK: Menu
@@ -92,6 +93,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 if let s = action.defaultShortcut {
                     item.keyEquivalent = s.keyEquivalent
                     item.keyEquivalentModifierMask = s.modifierMask
+                    if s.rightOptionOnly { item.toolTip = "Right Option + arrow" }
                 }
                 if Settings.shared.learned(action) != nil {
                     item.title += "  (custom size)"

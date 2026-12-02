@@ -8,7 +8,7 @@ A small macOS menu-bar window manager: Rectangle's default keyboard shortcuts, p
 
 | Action | Shortcut |
 |---|---|
-| Left / Right / Top / Bottom half | ⌃⌥ ← → ↑ ↓ |
+| Left / Right / Top / Bottom half | **Right** ⌥ ← → ↑ ↓ (left ⌥ + arrows still move by word in text) |
 | Top left / Top right / Bottom left / Bottom right | ⌃⌥ U / I / J / K |
 | First / Center / Last third | ⌃⌥ D / F / G |
 | First / Center / Last two thirds | ⌃⌥ E / R / T |

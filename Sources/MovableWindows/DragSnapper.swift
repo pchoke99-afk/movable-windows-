@@ -23,6 +23,8 @@ final class DragSnapper {
     private var mode: Mode = .idle
     private var currentAction: WindowAction?
     private var currentScreen: NSScreen?
+    /// Dragging a snapped window inside its own spot: keep its size, save the new position on drop.
+    private var adjusting: WindowManager.SnapRecord?
 
     private enum Mode { case idle, moving, resizing, ignored }
 
@@ -65,7 +67,12 @@ final class DragSnapper {
             let sameSize = abs(f.width - start.width) < 1 && abs(f.height - start.height) < 1
             if sameSize && (abs(f.minX - start.minX) >= 1 || abs(f.minY - start.minY) >= 1) {
                 mode = .moving
-                unsnapIfNeeded(w, frame: f)
+                if Settings.shared.learnSizes, let rec = WindowManager.shared.snapRecord(for: w),
+                   abs(rec.frame.width - f.width) < 3, abs(rec.frame.height - f.height) < 3 {
+                    adjusting = rec
+                } else {
+                    unsnapIfNeeded(w, frame: f)
+                }
             } else if !sameSize {
                 mode = .resizing
                 stopDragStream()   // nothing to do until mouse-up
@@ -76,7 +83,14 @@ final class DragSnapper {
                 return
             }
         }
-        guard mode == .moving, Settings.shared.snapOnDrag else { return }
+        guard mode == .moving else { return }
+
+        // Left the snapped spot → unsnap now (back to the pre-snap size, under the pointer).
+        if let rec = adjusting, let f = AX.frame(w), !WindowManager.shared.stillInSnapSpot(rec, frame: f, cursor: p) {
+            adjusting = nil
+            unsnapIfNeeded(w, frame: f)
+        }
+        guard Settings.shared.snapOnDrag else { return }
 
         let (action, screen) = snapTarget(at: p)
         if action != currentAction || screen != currentScreen {
@@ -105,6 +119,7 @@ final class DragSnapper {
         stopDragStream()
         if currentAction != nil { Overlay.shared.showPreview(nil) }
         let w = window, m = mode, action = currentAction, screen = currentScreen, down = downPoint
+        let wasAdjusting = adjusting != nil
         reset()
 
         if m == .moving {
@@ -112,6 +127,10 @@ final class DragSnapper {
                 // Let the OS finish its drag before we place the window.
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
                     WindowManager.shared.apply(action, to: w, screen: screen)
+                }
+            } else if let w, wasAdjusting {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                    WindowManager.shared.userFinishedMoving(w)
                 }
             }
             return
@@ -132,6 +151,7 @@ final class DragSnapper {
         mode = .idle
         currentAction = nil
         currentScreen = nil
+        adjusting = nil
     }
 
     private func unsnapIfNeeded(_ w: AXUIElement, frame f: CGRect) {

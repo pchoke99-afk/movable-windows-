@@ -74,9 +74,6 @@ final class ModifierDrag {
             anchorTop = event.location.y < frame.midY
             AX.raise(w)
             if let p = AX.pid(w) { NSRunningApplication(processIdentifier: p)?.activate() }
-            if !resizing {
-                _ = WindowManager.shared.windowStartedMoving(w, currentFrame: frame)
-            }
             return nil
 
         case .leftMouseDragged:
@@ -103,9 +100,16 @@ final class ModifierDrag {
             guard let w = window else { return pass }
             window = nil
             flagsChanged(NSEvent.modifierFlags)
-            if resizing {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
-                    WindowManager.shared.userFinishedResizing(w)
+            let cursor = event.location, wasResizing = resizing
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                let wm = WindowManager.shared
+                if wasResizing {
+                    wm.userFinishedResizing(w)
+                } else if let rec = wm.snapRecord(for: w), let f = AX.frame(w),
+                          Settings.shared.learnSizes, wm.stillInSnapSpot(rec, frame: f, cursor: cursor) {
+                    wm.userFinishedMoving(w)
+                } else if let f = AX.frame(w) {
+                    _ = wm.windowStartedMoving(w, currentFrame: f)   // moved out of its spot
                 }
             }
             return nil

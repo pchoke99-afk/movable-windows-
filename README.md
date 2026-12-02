@@ -4,20 +4,22 @@ A small macOS menu-bar window manager: Rectangle's default keyboard shortcuts, p
 
 ## What it does
 
-**Keyboard shortcuts (Rectangle's defaults)**
+**Keyboard shortcuts (Rectangle's keys, all on the RIGHT ⌥ key)**
+
+All shortcuts use the **right** Option key (R⌥). Left Option keeps its normal job: word jumps with arrows and special characters like ç.
 
 | Action | Shortcut |
 |---|---|
-| Left / Right / Top / Bottom half | **Right** ⌥ ← → ↑ ↓ (left ⌥ + arrows still move by word in text) |
-| Top left / Top right / Bottom left / Bottom right | ⌃⌥ U / I / J / K |
-| First / Center / Last third | ⌃⌥ D / F / G |
-| First / Center / Last two thirds | ⌃⌥ E / R / T |
-| Maximize | ⌃⌥ ↩ |
-| Maximize height | ⌃⌥⇧ ↑ |
-| Make larger / smaller | ⌃⌥ = / − |
-| Center | ⌃⌥ C |
-| Restore | ⌃⌥ ⌫ |
-| Next / Previous display | ⌃⌥⌘ → / ← |
+| Left / Right / Top / Bottom half | R⌥ ← → ↑ ↓ |
+| Top left / Top right / Bottom left / Bottom right | R⌥ U / I / J / K |
+| First / Center / Last third | R⌥ D / F / G |
+| First / Center / Last two thirds | R⌥ E / R / T |
+| Maximize | R⌥ ↩ |
+| Maximize height | R⌥⇧ ↑ |
+| Make larger / smaller | R⌥ = / − |
+| Center | R⌥ C |
+| Restore | R⌥ ⌫ |
+| Next / Previous display | R⌥⌘ → / ← |
 
 Pressing Left/Right Half again when the window is already there moves it to the next display.
 

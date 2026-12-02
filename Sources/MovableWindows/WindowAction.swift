@@ -49,34 +49,35 @@ enum WindowAction: Int, CaseIterable {
         }
     }
 
-    /// Rectangle's "recommended" default shortcuts (the ones you were using).
+    /// Rectangle's default keys, all on the RIGHT Option key (no Control).
+    /// Left Option keeps its normal job (word jumps, special characters).
     var defaultShortcut: Shortcut? {
-        let ca = UInt32(controlKey | optionKey)
-        let rightOpt = UInt32(optionKey)
+        func R(_ key: Int, _ extra: Int = 0) -> Shortcut {
+            Shortcut(key, UInt32(optionKey | extra), rightOptionOnly: true)
+        }
         switch self {
-        // Halves: RIGHT Option + arrow (left Option + arrow keeps moving by word in text).
-        case .leftHalf: return Shortcut(kVK_LeftArrow, rightOpt, rightOptionOnly: true)
-        case .rightHalf: return Shortcut(kVK_RightArrow, rightOpt, rightOptionOnly: true)
-        case .bottomHalf: return Shortcut(kVK_DownArrow, rightOpt, rightOptionOnly: true)
-        case .topHalf: return Shortcut(kVK_UpArrow, rightOpt, rightOptionOnly: true)
-        case .bottomLeft: return Shortcut(kVK_ANSI_J, ca)
-        case .bottomRight: return Shortcut(kVK_ANSI_K, ca)
-        case .topLeft: return Shortcut(kVK_ANSI_U, ca)
-        case .topRight: return Shortcut(kVK_ANSI_I, ca)
-        case .maximize: return Shortcut(kVK_Return, ca)
-        case .maximizeHeight: return Shortcut(kVK_UpArrow, ca | UInt32(shiftKey))
-        case .previousDisplay: return Shortcut(kVK_LeftArrow, ca | UInt32(cmdKey))
-        case .nextDisplay: return Shortcut(kVK_RightArrow, ca | UInt32(cmdKey))
-        case .larger: return Shortcut(kVK_ANSI_Equal, ca)
-        case .smaller: return Shortcut(kVK_ANSI_Minus, ca)
-        case .center: return Shortcut(kVK_ANSI_C, ca)
-        case .restore: return Shortcut(kVK_Delete, ca)
-        case .firstThird: return Shortcut(kVK_ANSI_D, ca)
-        case .firstTwoThirds: return Shortcut(kVK_ANSI_E, ca)
-        case .centerThird: return Shortcut(kVK_ANSI_F, ca)
-        case .lastTwoThirds: return Shortcut(kVK_ANSI_T, ca)
-        case .lastThird: return Shortcut(kVK_ANSI_G, ca)
-        case .centerTwoThirds: return Shortcut(kVK_ANSI_R, ca)
+        case .leftHalf: return R(kVK_LeftArrow)
+        case .rightHalf: return R(kVK_RightArrow)
+        case .bottomHalf: return R(kVK_DownArrow)
+        case .topHalf: return R(kVK_UpArrow)
+        case .bottomLeft: return R(kVK_ANSI_J)
+        case .bottomRight: return R(kVK_ANSI_K)
+        case .topLeft: return R(kVK_ANSI_U)
+        case .topRight: return R(kVK_ANSI_I)
+        case .maximize: return R(kVK_Return)
+        case .maximizeHeight: return R(kVK_UpArrow, shiftKey)
+        case .previousDisplay: return R(kVK_LeftArrow, cmdKey)
+        case .nextDisplay: return R(kVK_RightArrow, cmdKey)
+        case .larger: return R(kVK_ANSI_Equal)
+        case .smaller: return R(kVK_ANSI_Minus)
+        case .center: return R(kVK_ANSI_C)
+        case .restore: return R(kVK_Delete)
+        case .firstThird: return R(kVK_ANSI_D)
+        case .firstTwoThirds: return R(kVK_ANSI_E)
+        case .centerThird: return R(kVK_ANSI_F)
+        case .lastTwoThirds: return R(kVK_ANSI_T)
+        case .lastThird: return R(kVK_ANSI_G)
+        case .centerTwoThirds: return R(kVK_ANSI_R)
         default: return nil
         }
     }

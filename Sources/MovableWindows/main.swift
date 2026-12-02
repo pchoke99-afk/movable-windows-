@@ -93,7 +93,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 if let s = action.defaultShortcut {
                     item.keyEquivalent = s.keyEquivalent
                     item.keyEquivalentModifierMask = s.modifierMask
-                    if s.rightOptionOnly { item.toolTip = "Right Option + arrow" }
+                    if s.rightOptionOnly { item.toolTip = "Use the RIGHT Option key" }
                 }
                 if Settings.shared.learned(action) != nil {
                     item.title += "  (custom size)"

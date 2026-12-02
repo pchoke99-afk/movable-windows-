@@ -1,6 +1,7 @@
 import AppKit
+import Carbon
 
-/// Shortcuts that fire only with the RIGHT Option key (e.g. right ⌥ + arrows).
+/// All window shortcuts fire only with the RIGHT Option key (right ⌥ + arrows, letters, etc.).
 /// A keyboard event tap is created but kept switched off; it turns on only while
 /// right Option is held, so normal typing never passes through it.
 final class RightOptionKeys {
@@ -9,12 +10,18 @@ final class RightOptionKeys {
     private let rightOptionBit: UInt64 = 0x40   // NX_DEVICERALTKEYMASK
     private var tap: CFMachPort?
     private var monitors: [Any] = []
-    private var actions: [Int64: WindowAction] = [:]
+    /// keyCode + extra modifiers (shift/command) → action
+    private struct Key: Hashable { let code: Int64; let shift: Bool; let command: Bool }
+    private var actions: [Key: WindowAction] = [:]
 
     func start() {
         guard tap == nil else { return }
         for a in WindowAction.allCases {
-            if let s = a.defaultShortcut, s.rightOptionOnly { actions[Int64(s.keyCode)] = a }
+            if let s = a.defaultShortcut, s.rightOptionOnly {
+                let k = Key(code: Int64(s.keyCode), shift: s.modifiers & UInt32(shiftKey) != 0,
+                            command: s.modifiers & UInt32(cmdKey) != 0)
+                actions[k] = a
+            }
         }
         guard !actions.isEmpty else { return }
 
@@ -50,12 +57,13 @@ final class RightOptionKeys {
             return pass
         }
         let f = event.flags
-        guard f.rawValue & rightOptionBit != 0,
-              !f.contains(.maskControl), !f.contains(.maskCommand), !f.contains(.maskShift),
-              let action = actions[event.getIntegerValueField(.keyboardEventKeycode)] else { return pass }
+        let key = Key(code: event.getIntegerValueField(.keyboardEventKeycode),
+                      shift: f.contains(.maskShift), command: f.contains(.maskCommand))
+        guard f.rawValue & rightOptionBit != 0, !f.contains(.maskControl),
+              let action = actions[key] else { return pass }
         if type == .keyDown && event.getIntegerValueField(.keyboardEventAutorepeat) == 0 {
             DispatchQueue.main.async { WindowManager.shared.execute(action) }
         }
-        return nil   // swallow so the app underneath doesn't also see ⌥+arrow
+        return nil   // swallow so the app underneath doesn't also get the keystroke
     }
 }

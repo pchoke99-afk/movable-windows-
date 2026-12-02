@@ -15,6 +15,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.delegate = self
         statusItem.menu = menu
 
+        // Turn on launch at login the first time the app runs (can be switched off in the menu).
+        if !UserDefaults.standard.bool(forKey: "didSetUpLoginItem") {
+            UserDefaults.standard.set(true, forKey: "didSetUpLoginItem")
+            try? SMAppService.mainApp.register()
+        }
+
         // Shortcuts work without Accessibility, but moving windows doesn't — ask for it.
         HotKeys.shared.registerDefaults()
         if AX.isTrusted {

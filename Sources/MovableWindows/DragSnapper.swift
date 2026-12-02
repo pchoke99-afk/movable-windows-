@@ -104,22 +104,23 @@ final class DragSnapper {
     private func mouseUp() {
         stopDragStream()
         if currentAction != nil { Overlay.shared.showPreview(nil) }
-        defer { reset() }
-        guard let w = window else { return }
-        switch mode {
-        case .moving:
-            if let action = currentAction, let screen = currentScreen, Settings.shared.snapOnDrag {
+        let w = window, m = mode, action = currentAction, screen = currentScreen, down = downPoint
+        reset()
+
+        if m == .moving {
+            if let w, let action, let screen, Settings.shared.snapOnDrag {
                 // Let the OS finish its drag before we place the window.
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
                     WindowManager.shared.apply(action, to: w, screen: screen)
                 }
             }
-        case .resizing:
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
-                WindowManager.shared.userFinishedResizing(w)
-            }
-        case .idle, .ignored:
-            break
+            return
+        }
+        // Any other press: see whether a snapped window got resized (edge drags).
+        guard let down else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+            if let w, m == .resizing { WindowManager.shared.userFinishedResizing(w) }
+            WindowManager.shared.checkForResize(near: down)
         }
     }
 

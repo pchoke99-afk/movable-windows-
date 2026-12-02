@@ -133,6 +133,17 @@ final class WindowManager {
         Feedback.tap()
     }
 
+    /// After any mouse release: a snapped window near the press point whose size changed was
+    /// resized by the user (catches edge resizes even if the drag tracker lost the window).
+    func checkForResize(near p: CGPoint) {
+        guard Settings.shared.learnSizes else { return }
+        for (w, rec) in snapRecords where rec.frame.insetBy(dx: -12, dy: -12).contains(p) {
+            guard let f = AX.frame(w),
+                  abs(f.width - rec.frame.width) > 2 || abs(f.height - rec.frame.height) > 2 else { continue }
+            userFinishedResizing(w)
+        }
+    }
+
     /// The window is being dragged somewhere else — it is no longer "in" its snap spot.
     /// Returns the pre-snap size if the window should shrink back to it.
     func windowStartedMoving(_ w: AXUIElement, currentFrame: CGRect) -> CGSize? {

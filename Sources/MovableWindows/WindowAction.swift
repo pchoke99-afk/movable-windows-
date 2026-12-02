@@ -49,11 +49,11 @@ enum WindowAction: Int, CaseIterable {
         }
     }
 
-    /// Rectangle's default keys, all on the RIGHT Option key (no Control).
-    /// Left Option keeps its normal job (word jumps, special characters).
+    /// Rectangle's default keys, all on RIGHT Command + RIGHT Option held together.
+    /// The left-hand keys keep their normal jobs (app shortcuts, word jumps, special characters).
     var defaultShortcut: Shortcut? {
         func R(_ key: Int, _ extra: Int = 0) -> Shortcut {
-            Shortcut(key, UInt32(optionKey | extra), rightOptionOnly: true)
+            Shortcut(key, UInt32(cmdKey | optionKey | extra), rightHand: true)
         }
         switch self {
         case .leftHalf: return R(kVK_LeftArrow)
@@ -66,8 +66,8 @@ enum WindowAction: Int, CaseIterable {
         case .topRight: return R(kVK_ANSI_I)
         case .maximize: return R(kVK_Return)
         case .maximizeHeight: return R(kVK_UpArrow, shiftKey)
-        case .previousDisplay: return R(kVK_LeftArrow, cmdKey)
-        case .nextDisplay: return R(kVK_RightArrow, cmdKey)
+        case .previousDisplay: return R(kVK_LeftArrow, shiftKey)
+        case .nextDisplay: return R(kVK_RightArrow, shiftKey)
         case .larger: return R(kVK_ANSI_Equal)
         case .smaller: return R(kVK_ANSI_Minus)
         case .center: return R(kVK_ANSI_C)
@@ -136,13 +136,13 @@ enum WindowAction: Int, CaseIterable {
 struct Shortcut {
     let keyCode: UInt32
     let modifiers: UInt32  // Carbon modifier mask
-    /// Handled by RightOptionKeys (Carbon hotkeys can't tell left and right Option apart).
-    let rightOptionOnly: Bool
+    /// Right ⌘ + right ⌥ chord, handled by RightOptionKeys (Carbon hotkeys can't tell left from right).
+    let rightHand: Bool
 
-    init(_ keyCode: Int, _ modifiers: UInt32, rightOptionOnly: Bool = false) {
+    init(_ keyCode: Int, _ modifiers: UInt32, rightHand: Bool = false) {
         self.keyCode = UInt32(keyCode)
         self.modifiers = modifiers
-        self.rightOptionOnly = rightOptionOnly
+        self.rightHand = rightHand
     }
 
     /// For displaying in the menu.

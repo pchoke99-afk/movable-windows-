@@ -1,25 +1,26 @@
 import AppKit
 import Carbon
 
-/// All window shortcuts fire only with the RIGHT Option key (right ⌥ + arrows, letters, etc.).
+/// All window shortcuts fire only with RIGHT Command + RIGHT Option held (plus arrows, letters, etc.).
 /// A keyboard event tap is created but kept switched off; it turns on only while
-/// right Option is held, so normal typing never passes through it.
+/// both right-hand keys are held, so normal typing never passes through it.
 final class RightOptionKeys {
     static let shared = RightOptionKeys()
 
     private let rightOptionBit: UInt64 = 0x40   // NX_DEVICERALTKEYMASK
+    private let rightCommandBit: UInt64 = 0x10  // NX_DEVICERCMDKEYMASK
+    private var chord: UInt64 { rightOptionBit | rightCommandBit }
     private var tap: CFMachPort?
     private var monitors: [Any] = []
     /// keyCode + extra modifiers (shift/command) → action
-    private struct Key: Hashable { let code: Int64; let shift: Bool; let command: Bool }
+    private struct Key: Hashable { let code: Int64; let shift: Bool }
     private var actions: [Key: WindowAction] = [:]
 
     func start() {
         guard tap == nil else { return }
         for a in WindowAction.allCases {
-            if let s = a.defaultShortcut, s.rightOptionOnly {
-                let k = Key(code: Int64(s.keyCode), shift: s.modifiers & UInt32(shiftKey) != 0,
-                            command: s.modifiers & UInt32(cmdKey) != 0)
+            if let s = a.defaultShortcut, s.rightHand {
+                let k = Key(code: Int64(s.keyCode), shift: s.modifiers & UInt32(shiftKey) != 0)
                 actions[k] = a
             }
         }
@@ -46,7 +47,7 @@ final class RightOptionKeys {
 
     private func update(_ flags: UInt64) {
         guard let t = tap else { return }
-        let want = flags & rightOptionBit != 0
+        let want = flags & chord == chord
         if want != CGEvent.tapIsEnabled(tap: t) { CGEvent.tapEnable(tap: t, enable: want) }
     }
 
@@ -57,9 +58,8 @@ final class RightOptionKeys {
             return pass
         }
         let f = event.flags
-        let key = Key(code: event.getIntegerValueField(.keyboardEventKeycode),
-                      shift: f.contains(.maskShift), command: f.contains(.maskCommand))
-        guard f.rawValue & rightOptionBit != 0, !f.contains(.maskControl),
+        let key = Key(code: event.getIntegerValueField(.keyboardEventKeycode), shift: f.contains(.maskShift))
+        guard f.rawValue & chord == chord, !f.contains(.maskControl),
               let action = actions[key] else { return pass }
         if type == .keyDown && event.getIntegerValueField(.keyboardEventAutorepeat) == 0 {
             DispatchQueue.main.async { WindowManager.shared.execute(action) }

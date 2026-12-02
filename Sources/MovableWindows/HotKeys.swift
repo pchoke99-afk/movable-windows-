@@ -27,7 +27,7 @@ final class HotKeys {
     func registerDefaults() {
         installHandler()
         for action in WindowAction.allCases {
-            guard let s = action.defaultShortcut, !s.rightOptionOnly else { continue }
+            guard let s = action.defaultShortcut, !s.rightHand else { continue }
             let id = EventHotKeyID(signature: OSType(0x4D57_494E), id: nextID)  // 'MWIN'
             var ref: EventHotKeyRef?
             let status = RegisterEventHotKey(s.keyCode, s.modifiers, id, GetApplicationEventTarget(), 0, &ref)

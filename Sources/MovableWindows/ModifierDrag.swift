@@ -1,0 +1,98 @@
+import AppKit
+
+/// Move or resize any window from anywhere inside it:
+///   ⌃⌘ + drag      → move
+///   ⌃⌥⌘ + drag     → resize from the nearest corner
+final class ModifierDrag {
+    static let shared = ModifierDrag()
+
+    private var tap: CFMachPort?
+    private var window: AXUIElement?
+    private var startCursor = CGPoint.zero
+    private var startFrame = CGRect.zero
+    private var resizing = false
+    private var anchorLeft = false   // resizing from the left edge
+    private var anchorTop = false    // resizing from the top edge
+    private var lastApply = Date.distantPast
+
+    func start() {
+        guard tap == nil else { return }
+        let mask = (1 << CGEventType.leftMouseDown.rawValue)
+            | (1 << CGEventType.leftMouseDragged.rawValue)
+            | (1 << CGEventType.leftMouseUp.rawValue)
+        let callback: CGEventTapCallBack = { _, type, event, _ in
+            ModifierDrag.shared.handle(type: type, event: event)
+        }
+        guard let t = CGEvent.tapCreate(tap: .cgSessionEventTap, place: .headInsertEventTap,
+                                        options: .defaultTap, eventsOfInterest: CGEventMask(mask),
+                                        callback: callback, userInfo: nil) else {
+            NSLog("MovableWindows: could not create event tap (Accessibility not granted?)")
+            return
+        }
+        tap = t
+        let src = CFMachPortCreateRunLoopSource(kCFAllocatorDefault, t, 0)
+        CFRunLoopAddSource(CFRunLoopGetMain(), src, .commonModes)
+        CGEvent.tapEnable(tap: t, enable: true)
+    }
+
+    private func handle(type: CGEventType, event: CGEvent) -> Unmanaged<CGEvent>? {
+        if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
+            if let t = tap { CGEvent.tapEnable(tap: t, enable: true) }
+            return Unmanaged.passUnretained(event)
+        }
+        let pass = Unmanaged.passUnretained(event)
+
+        switch type {
+        case .leftMouseDown:
+            guard Settings.shared.modifierDrag else { return pass }
+            let f = event.flags
+            let hasCtrlCmd = f.contains(.maskControl) && f.contains(.maskCommand) && !f.contains(.maskShift)
+            guard hasCtrlCmd, let w = AX.window(at: event.location), let frame = AX.frame(w) else { return pass }
+            window = w
+            startCursor = event.location
+            startFrame = frame
+            resizing = f.contains(.maskAlternate)
+            anchorLeft = event.location.x < frame.midX
+            anchorTop = event.location.y < frame.midY
+            AX.raise(w)
+            if let p = AX.pid(w) { NSRunningApplication(processIdentifier: p)?.activate() }
+            if !resizing {
+                _ = WindowManager.shared.windowStartedMoving(w, currentFrame: frame)
+            }
+            return nil
+
+        case .leftMouseDragged:
+            guard let w = window else { return pass }
+            // Throttle to ~120 Hz so slow apps keep up.
+            let now = Date()
+            if now.timeIntervalSince(lastApply) < 0.008 { return nil }
+            lastApply = now
+            let dx = event.location.x - startCursor.x
+            let dy = event.location.y - startCursor.y
+            if resizing {
+                var r = startFrame
+                if anchorLeft { r.origin.x += dx; r.size.width -= dx } else { r.size.width += dx }
+                if anchorTop { r.origin.y += dy; r.size.height -= dy } else { r.size.height += dy }
+                if r.width < 150 || r.height < 100 { return nil }
+                AX.setPosition(w, r.origin)
+                AX.setSize(w, r.size)
+            } else {
+                AX.setPosition(w, CGPoint(x: startFrame.minX + dx, y: startFrame.minY + dy))
+            }
+            return nil
+
+        case .leftMouseUp:
+            guard let w = window else { return pass }
+            window = nil
+            if resizing {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                    WindowManager.shared.userFinishedResizing(w)
+                }
+            }
+            return nil
+
+        default:
+            return pass
+        }
+    }
+}

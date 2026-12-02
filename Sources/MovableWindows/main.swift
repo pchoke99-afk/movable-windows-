@@ -14,6 +14,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let menu = NSMenu()
         menu.delegate = self
         statusItem.menu = menu
+        statusItem.isVisible = !Settings.shared.hideIcon
 
         // Turn on launch at login the first time the app runs (can be switched off in the menu).
         if !UserDefaults.standard.bool(forKey: "didSetUpLoginItem") {
@@ -34,6 +35,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 }
             }
         }
+    }
+
+    /// Opening the app again (Spotlight, Finder, Launchpad) brings a hidden icon back.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        Settings.shared.hideIcon = false
+        statusItem.isVisible = true
+        return false
     }
 
     private func startWindowFeatures() {
@@ -112,6 +120,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
 
         menu.addItem(.separator())
+        let hide = NSMenuItem(title: "Hide Menu Bar Icon", action: #selector(hideIcon), keyEquivalent: "")
+        hide.target = self
+        hide.toolTip = "Open Movable Windows again from Spotlight or Applications to bring the icon back."
+        menu.addItem(hide)
         menu.addItem(NSMenuItem(title: "Quit Movable Windows", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
     }
 
@@ -149,6 +161,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc private func forgetOne(_ sender: NSMenuItem) {
         if let a = WindowAction(rawValue: sender.tag) { Settings.shared.setLearned(a, nil) }
+    }
+
+    @objc private func hideIcon() {
+        let alert = NSAlert()
+        alert.messageText = "Hide the menu bar icon?"
+        alert.informativeText = "Movable Windows keeps running. To bring the icon back, open Movable Windows again from Spotlight or the Applications folder."
+        alert.addButton(withTitle: "Hide Icon")
+        alert.addButton(withTitle: "Cancel")
+        NSApp.activate(ignoringOtherApps: true)
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        Settings.shared.hideIcon = true
+        statusItem.isVisible = false
     }
 
     @objc private func forgetAll() { WindowManager.shared.forgetAllLearned() }

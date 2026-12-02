@@ -14,6 +14,7 @@ final class ModifierDrag {
     private var anchorLeft = false   // resizing from the left edge
     private var anchorTop = false    // resizing from the top edge
     private var lastApply = Date.distantPast
+    private var flagsMonitors: [Any] = []
 
     func start() {
         guard tap == nil else { return }
@@ -32,12 +33,29 @@ final class ModifierDrag {
         tap = t
         let src = CFMachPortCreateRunLoopSource(kCFAllocatorDefault, t, 0)
         CFRunLoopAddSource(CFRunLoopGetMain(), src, .commonModes)
-        CGEvent.tapEnable(tap: t, enable: true)
+        // The tap stays off (zero cost per click) and is switched on only while ⌃⌘ is held.
+        CGEvent.tapEnable(tap: t, enable: false)
+        let onFlags: (NSEvent) -> Void = { [weak self] e in self?.flagsChanged(e.modifierFlags) }
+        if let m = NSEvent.addGlobalMonitorForEvents(matching: .flagsChanged, handler: onFlags) { flagsMonitors.append(m) }
+        if let m = NSEvent.addLocalMonitorForEvents(matching: .flagsChanged, handler: { onFlags($0); return $0 }) { flagsMonitors.append(m) }
+    }
+
+    private func flagsChanged(_ f: NSEvent.ModifierFlags) {
+        guard let t = tap else { return }
+        let want = Settings.shared.modifierDrag && f.contains(.control) && f.contains(.command)
+        // Keep it on until an in-progress drag finishes.
+        if want || window != nil {
+            if !CGEvent.tapIsEnabled(tap: t) { CGEvent.tapEnable(tap: t, enable: true) }
+        } else if CGEvent.tapIsEnabled(tap: t) {
+            CGEvent.tapEnable(tap: t, enable: false)
+        }
     }
 
     private func handle(type: CGEventType, event: CGEvent) -> Unmanaged<CGEvent>? {
         if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
-            if let t = tap { CGEvent.tapEnable(tap: t, enable: true) }
+            if let t = tap, window != nil || NSEvent.modifierFlags.isSuperset(of: [.control, .command]) {
+                CGEvent.tapEnable(tap: t, enable: true)
+            }
             return Unmanaged.passUnretained(event)
         }
         let pass = Unmanaged.passUnretained(event)
@@ -84,6 +102,7 @@ final class ModifierDrag {
         case .leftMouseUp:
             guard let w = window else { return pass }
             window = nil
+            flagsChanged(NSEvent.modifierFlags)
             if resizing {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
                     WindowManager.shared.userFinishedResizing(w)

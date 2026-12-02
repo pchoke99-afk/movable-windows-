@@ -15,6 +15,7 @@ final class Settings {
             "unsnapRestore": true,
             "haptics": true,
             "moveAcrossDisplays": true,
+            "hideIcon": false,
         ])
     }
 
@@ -27,6 +28,8 @@ final class Settings {
     var haptics: Bool { get { d.bool(forKey: "haptics") } set { d.set(newValue, forKey: "haptics") } }
     /// Rectangle's "subsequent execution: move across displays" (what you had set).
     var moveAcrossDisplays: Bool { get { d.bool(forKey: "moveAcrossDisplays") } set { d.set(newValue, forKey: "moveAcrossDisplays") } }
+
+    var hideIcon: Bool { get { d.bool(forKey: "hideIcon") } set { d.set(newValue, forKey: "hideIcon") } }
 
     // MARK: Learned sizes — fractional rects within the usable area, keyed by action.
 

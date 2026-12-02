@@ -3,11 +3,12 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-swift build -c release
+swift build -c release -Xswiftc -Osize
 APP="build/Movable Windows.app"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp .build/release/MovableWindows "$APP/Contents/MacOS/MovableWindows"
+strip -x "$APP/Contents/MacOS/MovableWindows"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 
 # Sign with a stable identity if you have one, so macOS keeps the Accessibility

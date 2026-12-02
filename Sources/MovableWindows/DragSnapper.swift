@@ -16,53 +16,68 @@ final class DragSnapper {
     private let shortEdgeSize: CGFloat = 145
 
     private var monitors: [Any] = []
+    private var dragMonitor: Any?
+    private var downPoint: CGPoint?
     private var window: AXUIElement?
     private var startFrame: CGRect?
     private var mode: Mode = .idle
     private var currentAction: WindowAction?
     private var currentScreen: NSScreen?
 
-    private enum Mode { case idle, moving, resizing }
+    private enum Mode { case idle, moving, resizing, ignored }
 
+    /// Only mouse-down/up are watched all the time. The (very chatty) drag stream is
+    /// subscribed to only between a press and its release, and the Accessibility
+    /// hit-test happens only once the pointer actually starts dragging — plain clicks cost nothing.
     func start() {
         guard monitors.isEmpty else { return }
-        let masks: [(NSEvent.EventTypeMask, (NSEvent) -> Void)] = [
-            (.leftMouseDown, { [weak self] _ in self?.mouseDown() }),
-            (.leftMouseDragged, { [weak self] _ in self?.mouseDragged() }),
-            (.leftMouseUp, { [weak self] _ in self?.mouseUp() }),
-        ]
-        for (mask, handler) in masks {
-            if let m = NSEvent.addGlobalMonitorForEvents(matching: mask, handler: handler) {
-                monitors.append(m)
-            }
+        if let m = NSEvent.addGlobalMonitorForEvents(matching: .leftMouseDown, handler: { [weak self] _ in self?.mouseDown() }) {
+            monitors.append(m)
+        }
+        if let m = NSEvent.addGlobalMonitorForEvents(matching: .leftMouseUp, handler: { [weak self] _ in self?.mouseUp() }) {
+            monitors.append(m)
         }
     }
 
     private func mouseDown() {
         reset()
-        let p = AX.cursor
-        guard let w = AX.window(at: p), AX.isStandardWindow(w), let f = AX.frame(w) else { return }
-        window = w
-        startFrame = f
+        guard Settings.shared.snapOnDrag || Settings.shared.learnSizes || Settings.shared.unsnapRestore else { return }
+        downPoint = AX.cursor
+        dragMonitor = NSEvent.addGlobalMonitorForEvents(matching: .leftMouseDragged) { [weak self] _ in self?.mouseDragged() }
     }
 
     private func mouseDragged() {
+        guard mode != .ignored, let down = downPoint else { return }
+        let p = AX.cursor
+
+        // First real movement: find the window that was pressed.
+        if window == nil {
+            guard hypot(p.x - down.x, p.y - down.y) >= 3 else { return }
+            guard let w = AX.window(at: down), AX.isStandardWindow(w), let f = AX.frame(w) else { return stopWatching() }
+            window = w
+            startFrame = f
+            return
+        }
         guard let w = window, let start = startFrame else { return }
+
         if mode == .idle {
-            guard let f = AX.frame(w) else { return }
+            guard let f = AX.frame(w) else { return stopWatching() }
             let sameSize = abs(f.width - start.width) < 1 && abs(f.height - start.height) < 1
             if sameSize && (abs(f.minX - start.minX) >= 1 || abs(f.minY - start.minY) >= 1) {
                 mode = .moving
                 unsnapIfNeeded(w, frame: f)
             } else if !sameSize {
                 mode = .resizing
+                stopDragStream()   // nothing to do until mouse-up
+                return
             } else {
+                // Window hasn't budged after a decent drag: text selection, scrollbar, etc.
+                if hypot(p.x - down.x, p.y - down.y) > 40 { stopWatching() }
                 return
             }
         }
         guard mode == .moving, Settings.shared.snapOnDrag else { return }
 
-        let p = AX.cursor
         let (action, screen) = snapTarget(at: p)
         if action != currentAction || screen != currentScreen {
             currentAction = action
@@ -77,8 +92,18 @@ final class DragSnapper {
         }
     }
 
+    private func stopDragStream() {
+        if let m = dragMonitor { NSEvent.removeMonitor(m); dragMonitor = nil }
+    }
+
+    private func stopWatching() {
+        mode = .ignored
+        stopDragStream()
+    }
+
     private func mouseUp() {
-        Overlay.shared.showPreview(nil)
+        stopDragStream()
+        if currentAction != nil { Overlay.shared.showPreview(nil) }
         defer { reset() }
         guard let w = window else { return }
         switch mode {
@@ -93,12 +118,14 @@ final class DragSnapper {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
                 WindowManager.shared.userFinishedResizing(w)
             }
-        case .idle:
+        case .idle, .ignored:
             break
         }
     }
 
     private func reset() {
+        stopDragStream()
+        downPoint = nil
         window = nil
         startFrame = nil
         mode = .idle

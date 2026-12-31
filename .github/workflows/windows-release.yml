@@ -1,0 +1,35 @@
+# Pushing a tag such as windows-v1.0.0 builds the Windows app, runs its tests and publishes the download.
+name: Windows release
+on:
+  push:
+    tags: ["windows-v*"]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and test
+        shell: cmd
+        run: windows\build.cmd
+      - name: Publish
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $version = $env:GITHUB_REF_NAME -replace '^windows-v', ''
+          $exe = 'windows/build/MovableWindows.exe'
+          $hash = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLower()
+          @"
+          Download **MovableWindows.exe** below and open it. There is nothing to install: it appears next to the clock, and its menu has the settings, including **Start With Windows**.
+
+          Hold **Right Shift + Right Ctrl** and press an arrow key to move a window. All shortcuts are in the [README](https://github.com/$env:GITHUB_REPOSITORY#windows-version).
+
+          The app is not signed, so Windows may warn you before opening it, or block it if Smart App Control is on.
+
+          SHA-256: ``$hash``
+          "@ | Out-File notes.md -Encoding utf8
+          gh release create $env:GITHUB_REF_NAME $exe --verify-tag --title "Movable Windows for Windows $version" --notes-file notes.md
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }

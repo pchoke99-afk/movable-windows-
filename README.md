@@ -50,6 +50,8 @@ This needs Xcode or the Command Line Tools and macOS 13 or later. The first time
 
 The Windows app is in [`windows/`](windows). It is written separately in C++ and follows the same rules: the same snap areas, the same letters, and sizes it learns from your mouse. It lives in the notification area next to the clock.
 
+**[Download MovableWindows.exe](https://github.com/pchoke99-afk/movable-windows-/releases/latest/download/MovableWindows.exe)** and open it. There is nothing to install. The app is not signed, so Windows may warn you before opening it, or block it if Smart App Control is on.
+
 **Keyboard shortcuts**
 
 Hold **Right Shift + Right Ctrl** and press an arrow key for the halves. Everything is also on **Right Ctrl + Right Alt**:
@@ -91,4 +93,4 @@ You need Visual Studio, or its Build Tools, with "Desktop development with C++".
 windows\build.cmd
 ```
 
-This runs the layout tests and creates `windows\build\MovableWindows.exe`. The app is not signed, so Windows may warn you or block it, for example when Smart App Control is on.
+This runs the layout tests and creates `windows\build\MovableWindows.exe`.
